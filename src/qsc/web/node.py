@@ -30,10 +30,12 @@ def fmt(units: int) -> str:
 
 
 class Node:
-    def __init__(self, chain: Blockchain):
+    def __init__(self, chain: Blockchain, p2p=None):
         self.chain = chain
+        self.p2p = p2p  # isteğe bağlı qsc.network.P2PNode
         self.wallets: dict[str, Wallet] = {}
-        self.lock = threading.RLock()
+        # P2P düğümüyle aynı kilit: zincire iki iş parçacığından erişiliyor
+        self.lock = p2p.chain_lock if p2p is not None else threading.RLock()
         self.started = time.time()
         self.last_mining: dict | None = None
 
@@ -75,7 +77,12 @@ class Node:
                 timestamp=self.chain.now(),
             )
             self.chain.submit_transaction(tx)
-            return tx
+        if self.p2p is not None:
+            from ..network import protocol as P
+
+            self.p2p._remember_tx(tx.txid)
+            self.p2p.call_soon(self.p2p._broadcast({"type": P.NEW_TX, "tx": tx.to_dict()}))
+        return tx
 
     def mine(self, miner_label: str, count: int = 1) -> list[Block]:
         if not 1 <= count <= 20:
@@ -94,7 +101,10 @@ class Node:
                 "hashes": hashes,
                 "hash_rate": round(hashes / elapsed) if elapsed > 0 else None,
             }
-            return blocks
+        if self.p2p is not None:
+            for b in blocks:
+                self.p2p.call_soon(self.p2p.announce_block(b))
+        return blocks
 
     # ---- görünümler -------------------------------------------------------
     def status(self) -> dict:
@@ -118,6 +128,7 @@ class Node:
             "avg_block_time": avg_time,
             "target_block_time": c.params.target_block_time,
             "last_mining": self.last_mining,
+            "peers": len(self.p2p.peers) if self.p2p is not None else None,
             "uptime": round(time.time() - self.started),
         }
 

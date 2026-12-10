@@ -99,6 +99,12 @@ def create_app(node: Node) -> Flask:
                 "nonce": node.chain.state.nonce(address),
             })
 
+    @app.get("/api/network")
+    def network():
+        if node.p2p is None:
+            return jsonify({"enabled": False, "peers": []})
+        return jsonify({"enabled": True, **node.p2p.info()})
+
     @app.get("/api/wallets")
     def wallets():
         with node.lock:
