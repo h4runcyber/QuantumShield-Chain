@@ -35,7 +35,9 @@ class SQLiteBlockStore:
         self.path = str(path)
         if self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(self.path)
+        # Web sunucusu gibi çok iş parçacıklı kullanımda erişim dışarıdan bir
+        # kilitle sıraya sokulur (bkz. qsc.web.node.Node).
+        self._conn = sqlite3.connect(self.path, check_same_thread=False)
         if self.path != ":memory:":
             self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.executescript(_SCHEMA)

@@ -1,4 +1,6 @@
-"""Web Dashboard: sistemin görsel olarak yönetilmesi (Aşama 6).
+"""Web Dashboard: zinciri tarayıcıdan izleme ve yönetme (Aşama 6)."""
 
-Bu modül henüz boş; ilgili aşamada doldurulacak.
-"""
+from .app import create_app
+from .node import Node
+
+__all__ = ["create_app", "Node"]
