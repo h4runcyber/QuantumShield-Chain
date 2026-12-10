@@ -266,5 +266,4 @@ blokların özetle birbirine bağlı olduğunu denetler.
 
 ## Lisans
 
-Henüz bir lisans seçilmedi. Lisans dosyası eklenene kadar tüm hakları proje
-sahibine aittir.
+[MIT](LICENSE)
