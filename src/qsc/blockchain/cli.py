@@ -67,6 +67,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("info", help="Zincir özeti")
     sub.add_parser("verify", help="Tüm zinciri yeniden doğrula")
+    sub.add_parser("audit", help="Bütünlük ve ekonomik değişmez denetimi")
 
     args = parser.parse_args(argv)
     params = DEV_PARAMS if args.dev else ChainParams()
@@ -99,6 +100,20 @@ def main(argv: list[str] | None = None) -> int:
                     "difficulty": chain.tip.header.difficulty,
                     "pending_transactions": len(chain.mempool),
                 }, indent=2, ensure_ascii=False))
+            elif args.cmd == "audit":
+                from ..security.audit import audit_chain
+
+                report = audit_chain(chain)
+                print(json.dumps({
+                    "ok": report.ok,
+                    "height": report.height,
+                    "transactions": report.transactions,
+                    "total_supply": fmt(report.total_supply),
+                    "max_supply": fmt(report.max_supply),
+                    "side_blocks": report.side_blocks,
+                    "problems": report.problems,
+                }, indent=2, ensure_ascii=False))
+                return 0 if report.ok else 1
             elif args.cmd == "verify":
                 chain.verify_integrity()
                 print(f"Zincir geçerli: {chain.height + 1} blok")

@@ -18,7 +18,7 @@ REWARD = P.block_reward
 
 def mine_on(chain, parent_hash, miner, ts, txs=()):
     """Belirli bir bloğun üzerine (yan dal dahil) blok kazar."""
-    branch = chain._branch(parent_hash)
+    branch = chain.branch(parent_hash)
     parent = branch[-1]
     cb = create_coinbase(
         miner.address, REWARD + sum(t.fee for t in txs), parent.height + 1, ts, chain.params.name

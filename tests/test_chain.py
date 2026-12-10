@@ -333,5 +333,7 @@ def test_chain_cli(tmp_path, monkeypatch, capsys, alice, bob):
     assert capsys.readouterr().out.strip() == "2.5 QSC"
     assert main(base + ["verify"]) == 0
     assert "4 blok" in capsys.readouterr().out
+    assert main(base + ["audit"]) == 0
+    assert '"ok": true' in capsys.readouterr().out
     assert main(base + ["send", str(wpath), bob.address, "1000"]) == 1
     assert main(base + ["info"]) == 0
