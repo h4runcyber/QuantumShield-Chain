@@ -19,6 +19,7 @@ dev = ["pytest>=8"]
 [project.scripts]
 qsc-wallet = "qsc.wallet.cli:main"
 qsc-chain = "qsc.blockchain.cli:main"
+qsc-attack = "qsc.security.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

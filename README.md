@@ -24,7 +24,7 @@ projesinin `liboqs` kütüphanesi kullanılır.
 | 2 | Kullanıcı anahtarları ve dijital imzalar (Wallet) | ✅ |
 | 3 | Blok zinciri (bloklar, PoW, SQLite) | ✅ |
 | 4 | İşlem doğrulama ve güvenlik kontrolleri | ✅ |
-| 5 | Saldırı simülasyonları | ⏳ |
+| 5 | Saldırı simülasyonları | ✅ |
 | 6 | Web arayüzü ve performans testleri | ⏳ |
 | 7 | Teknik dokümantasyon | ⏳ |
 
@@ -37,7 +37,7 @@ src/qsc/
 ├── transactions/  İmzalı işlemler, coinbase, yapısal doğrulama
 ├── blockchain/    Blok, Merkle ağacı, hesap durumu, mempool, SQLite, CLI
 ├── consensus/     Proof of Work, zorluk ayarı, blok kabul kuralları
-├── security/      Saldırı simülasyonu, bütünlük denetimi   (Aşama 5)
+├── security/      Saldırı senaryoları, çift harcama olasılığı, bütünlük denetimi
 ├── network/       P2P katmanı, ML-KEM ile şifreli kanal    (sonraki aşamalar)
 └── web/           Web Dashboard                            (Aşama 6)
 ```
@@ -154,6 +154,42 @@ zincir.verify_integrity()                            # tüm zinciri yeniden doğ
   en düşük ücretli işlemi çıkarır. Madenci, nonce sırasını bozmadan en yüksek
   ücretli işlemleri seçer.
 - **Henüz yok:** P2P ağ katmanı.
+
+## Saldırı simülasyonları
+
+```bash
+qsc-attack                 # tüm senaryolar + olasılık tablosu
+qsc-chain --dev audit      # kayıtlı zincirin bütünlük denetimi
+```
+
+Her senaryo izole bir zincir kurar ve saldırıyı gerçek işlem/bloklarla dener:
+
+| # | Saldırı | Sonuç | Engelleyen kural |
+|---|---------|-------|------------------|
+| 1 | İmza sahteciliği (miktarı değiştirme) | Engellendi | ML-DSA imza doğrulaması |
+| 2 | Başkasının parasını harcama | Engellendi | Adres = açık anahtarın özeti, imza |
+| 3 | Aynı zincirde tekrar (replay) | Engellendi | Nonce |
+| 4 | Ağlar arası tekrar | Engellendi | İmzalı `chain_id` |
+| 5 | Havuzda / blokta çift harcama | Engellendi | Nonce + bakiye |
+| 6 | Enflasyon (şişirilmiş coinbase) | Engellendi | Coinbase ≤ ödül + ücret |
+| 7 | Sahte Proof of Work | Engellendi | PoW kontrolü |
+| 8 | Zorluk hilesi | Engellendi | Beklenen zorluk |
+| 9 | Gelecek zaman damgası | Engellendi | 2 saat toleransı |
+| 10 | Bloğa aynı işlemi iki kez koyma | Engellendi | Tekrar eden işlem kontrolü |
+| 11 | SQLite'ta geçmişi değiştirme | Engellendi | Açılışta tam yeniden doğrulama |
+| 12 | Bellekte geçmişi değiştirme | Engellendi | `audit_chain` |
+| 13 | %30 hash gücüyle çift harcama | Engellendi | En çok iş kuralı |
+| 14 | %70 hash gücüyle çift harcama (%51) | **Başarılı** | Hiçbiri: PoW'un doğal sınırı |
+
+14 numara bilerek başarılı olan bir senaryodur: hash gücünün çoğunluğuna
+sahip bir saldırgan her PoW zincirinde geçmişi yeniden yazabilir. Bunun
+olasılığı `qsc.security.simulation` içinde hem Nakamoto (2008) formülüyle hem
+Monte Carlo benzetimiyle hesaplanır; örneğin %10 hash gücündeki bir saldırganın
+6 onaydan sonra başarı şansı yaklaşık %0,02'dir.
+
+`audit_chain` konsensüs kurallarını yeniden çalıştırır ve ayrıca para arzının
+`blok ödülü × yükseklik` sınırını aşmadığını, negatif bakiye olmadığını ve
+blokların özetle birbirine bağlı olduğunu denetler.
 
 ## Güvenlik tasarımı
 

@@ -101,7 +101,7 @@ class Blockchain:
         """Bekleyen işlemler dahil, bu adresin bir sonraki nonce'u."""
         return self._pending_state().nonce(address)
 
-    def _branch(self, tip_hash: str) -> list[Block]:
+    def branch(self, tip_hash: str) -> list[Block]:
         """Genesis'ten verilen bloğa kadar olan dal."""
         branch = []
         h = tip_hash
@@ -149,7 +149,7 @@ class Blockchain:
             self._prune_mempool()
             return "extended"
 
-        branch = self._branch(parent.hash)
+        branch = self.branch(parent.hash)
         new_state = validate_block(block, branch, self._replay(branch), self.params, now)
         self._register(block, parent)
         if self.total_work[block.hash] <= self.total_work[self.tip.hash]:
