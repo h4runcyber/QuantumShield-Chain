@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quantum Shield Chain</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="logo" aria-hidden="true">◆</span>
+    <div>
+      <h1>Quantum Shield Chain</h1>
+      <p class="sub">ML-DSA imzalı, ML-KEM şifrelemeli, Proof of Work blok zinciri</p>
+    </div>
+  </div>
+  <span id="network" class="pill">—</span>
+</header>
+
+<main>
+  <section class="stats" id="stats">
+    <div class="stat"><span class="k">Yükseklik</span><span class="v" id="s-height">—</span></div>
+    <div class="stat"><span class="k">Zorluk (bit)</span><span class="v" id="s-diff">—</span></div>
+    <div class="stat"><span class="k">Bekleyen işlem</span><span class="v" id="s-mempool">—</span></div>
+    <div class="stat"><span class="k">Toplam arz (QSC)</span><span class="v" id="s-supply">—</span></div>
+    <div class="stat"><span class="k">Ort. blok süresi</span><span class="v" id="s-time">—</span></div>
+    <div class="stat"><span class="k">Son kazım hızı</span><span class="v" id="s-rate">—</span></div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Cüzdanlar</h2>
+      <form id="f-wallet" class="row">
+        <input id="w-label" placeholder="Etiket (ör. ali)" maxlength="32" required>
+        <button>Oluştur</button>
+      </form>
+      <table>
+        <thead><tr><th>Etiket</th><th>Adres</th><th class="num">Bakiye</th></tr></thead>
+        <tbody id="wallets"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>İşlem gönder</h2>
+      <form id="f-send" class="stack">
+        <label>Gönderen <select id="t-from" required></select></label>
+        <label>Alıcı adresi <input id="t-to" placeholder="QSC01…" required></label>
+        <div class="row">
+          <label>Miktar <input id="t-amount" placeholder="1.5" required></label>
+          <label>Ücret <input id="t-fee" value="0.001"></label>
+        </div>
+        <label>Not <input id="t-memo" maxlength="64"></label>
+        <button>ML-DSA ile imzala ve gönder</button>
+      </form>
+      <h2 class="mt">Blok kaz</h2>
+      <form id="f-mine" class="row">
+        <select id="m-miner" required></select>
+        <input id="m-count" type="number" min="1" max="20" value="1">
+        <button>Kaz</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Son bloklar</h2>
+    <table>
+      <thead><tr><th>#</th><th>Özet</th><th>Zaman</th><th class="num">İşlem</th><th class="num">Zorluk</th><th>Madenci</th></tr></thead>
+      <tbody id="blocks"></tbody>
+    </table>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>İşlem havuzu</h2>
+      <table>
+        <thead><tr><th>İşlem</th><th>Gönderen → Alıcı</th><th class="num">Miktar</th><th class="num">Ücret</th></tr></thead>
+        <tbody id="mempool"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Güvenlik</h2>
+      <div class="row">
+        <button id="b-audit" type="button">Bütünlük denetimi</button>
+        <button id="b-attacks" type="button" class="secondary">Saldırı simülasyonlarını çalıştır</button>
+      </div>
+      <div id="security" class="mt"></div>
+    </section>
+  </div>
+</main>
+
+<dialog id="detail">
+  <div class="dialog-head"><h2 id="d-title"></h2><button id="d-close" type="button" class="secondary">Kapat</button></div>
+  <dl id="d-meta"></dl>
+  <h3>İşlemler</h3>
+  <table>
+    <thead><tr><th>İşlem</th><th>Gönderen → Alıcı</th><th class="num">Miktar</th><th class="num">Ücret</th><th>İmza</th></tr></thead>
+    <tbody id="d-txs"></tbody>
+  </table>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

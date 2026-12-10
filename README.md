@@ -25,7 +25,7 @@ projesinin `liboqs` kütüphanesi kullanılır.
 | 3 | Blok zinciri (bloklar, PoW, SQLite) | ✅ |
 | 4 | İşlem doğrulama ve güvenlik kontrolleri | ✅ |
 | 5 | Saldırı simülasyonları | ✅ |
-| 6 | Web arayüzü ve performans testleri | ⏳ |
+| 6 | Web arayüzü ve performans testleri | ✅ |
 | 7 | Teknik dokümantasyon | ⏳ |
 
 ## Modüller
@@ -39,7 +39,8 @@ src/qsc/
 ├── consensus/     Proof of Work, zorluk ayarı, blok kabul kuralları
 ├── security/      Saldırı senaryoları, çift harcama olasılığı, bütünlük denetimi
 ├── network/       P2P katmanı, ML-KEM ile şifreli kanal    (sonraki aşamalar)
-└── web/           Web Dashboard                            (Aşama 6)
+├── web/           Web paneli (Flask API + tek sayfa arayüz)
+└── bench.py       Performans ölçümleri (qsc-bench)
 ```
 
 Her modül bağımsızdır ve yalnızca altındaki katmanlara bağımlıdır
@@ -53,7 +54,7 @@ kullanımda otomatik derlenir, birkaç dakika sürer).
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev]"     # web paneli olmadan: pip install -e .
 pytest
 ```
 
@@ -154,6 +155,53 @@ zincir.verify_integrity()                            # tüm zinciri yeniden doğ
   en düşük ücretli işlemi çıkarır. Madenci, nonce sırasını bozmadan en yüksek
   ücretli işlemleri seçer.
 - **Henüz yok:** P2P ağ katmanı.
+
+## Web paneli
+
+```bash
+pip install -e ".[web]"
+qsc-web --dev --demo --db data/dev.db     # http://127.0.0.1:8000
+```
+
+`--demo` örnek cüzdanlar oluşturup birkaç blok kazar. Panelden cüzdan
+oluşturabilir, ML-DSA ile imzalı işlem gönderebilir, blok kazabilir, blok ve
+işlem ayrıntılarını görebilir, bütünlük denetimi ve saldırı simülasyonlarını
+çalıştırabilirsiniz.
+
+![Web paneli](docs/img/dashboard.png)
+
+Panel yerel kullanım içindir: varsayılan olarak yalnızca `127.0.0.1`'e bağlanır,
+cüzdanlar bellekte tutulur ve kimlik doğrulama yoktur. Arayüz kullanıcı verisini
+yalnızca `textContent` ile yazar ve sıkı bir Content-Security-Policy gönderir.
+
+JSON API: `GET /api/status`, `/api/blocks`, `/api/blocks/<yükseklik|özet>`,
+`/api/tx/<txid>`, `/api/mempool`, `/api/address/<adres>`, `/api/wallets`,
+`/api/audit`; `POST /api/wallets`, `/api/transactions`, `/api/mine`, `/api/attacks`.
+
+## Performans
+
+```bash
+qsc-bench            # tam ölçüm (~10 sn)
+qsc-bench --quick    # kısa ölçüm
+qsc-bench --json     # makine tarafından okunabilir çıktı
+```
+
+Örnek sonuçlar (tek çekirdek, liboqs 0.16, Python 3.13; makineye göre değişir):
+
+| Ölçüm | Sonuç |
+|-------|-------|
+| ML-DSA-65 imzalama / doğrulama | ~13.000 / ~33.000 işlem/sn |
+| ML-DSA-65 açık anahtar / imza boyutu | 1952 B / 3309 B (Ed25519: 32 B / 64 B) |
+| ML-KEM-768 kapsülleme / açma | ~71.000 / ~62.000 işlem/sn |
+| İşlem oluşturma + imzalama | ~6.000 işlem/sn |
+| İşlem doğrulama | ~18.000 işlem/sn |
+| 100 işlemli blok doğrulama | ~15 ms (işlem başına ~0,15 ms) |
+| Madencilik (saf Python SHA3-256) | ~1 milyon hash/sn |
+| 200 bloklu zinciri SQLite'tan yükleyip doğrulama | ~15 ms |
+
+Kafes tabanlı imzalar hız açısından klasik imzalarla yarışır; asıl maliyet
+boyuttur. Bir ML-DSA-65 işlemi serileştirildiğinde ~10,8 KB tutar (hex
+kodlama dahil). Bu yüzden blok boyutu sınırı 6 MB tutuldu.
 
 ## Saldırı simülasyonları
 
