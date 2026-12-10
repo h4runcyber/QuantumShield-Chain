@@ -9,6 +9,7 @@ modüllerden oluşur. Her modülün kendi testleri vardır.
                 └──────┬────────┘   └──────┬───────┘
                        │                   │
                 ┌──────▼───────────────────▼──────┐
+                │ network (şifreli P2P, senkron)  │
                 │ security (saldırı, denetim)     │
                 └──────┬──────────────────────────┘
                 ┌──────▼──────────────────────────┐
@@ -40,7 +41,7 @@ modüllerden oluşur. Her modülün kendi testleri vardır.
 | `qsc.security` | `attacks.py`, `simulation.py`, `audit.py`, `cli.py` | 14 saldırı senaryosu, çift harcama olasılığı, bütünlük denetimi, `qsc-attack` |
 | `qsc.web` | `app.py`, `node.py`, `static/` | Flask JSON API ve tek sayfalık panel, `qsc-web` |
 | `qsc.bench` | `bench.py` | Performans ölçümleri, `qsc-bench` |
-| `qsc.network` | — | P2P katmanı için ayrılmış (henüz boş) |
+| `qsc.network` | `protocol.py`, `secure.py`, `node.py`, `cli.py` | Şifreli P2P kanal, blok/işlem yayma, senkronizasyon, `qsc-node` |
 
 `consensus.rules` blok yapısını (`blockchain.block`, `blockchain.state`)
 kullanır; `blockchain.chain` ise kuralları çağırır. Döngüsel içe aktarmayı
@@ -83,5 +84,6 @@ yükler.
 | `qsc-attack` | Saldırı senaryoları ve olasılık tablosu |
 | `qsc-web` | Web paneli |
 | `qsc-bench` | Performans ölçümleri |
+| `qsc-node` | P2P düğümü (isteğe bağlı madencilik ve web paneli) |
 
 Tüm zincir komutları `--dev` ile düşük zorluklu geliştirme ağında çalışır.

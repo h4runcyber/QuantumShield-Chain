@@ -26,6 +26,7 @@
     <div class="stat"><span class="k">Toplam arz (QSC)</span><span class="v" id="s-supply">—</span></div>
     <div class="stat"><span class="k">Ort. blok süresi</span><span class="v" id="s-time">—</span></div>
     <div class="stat"><span class="k">Son kazım hızı</span><span class="v" id="s-rate">—</span></div>
+    <div class="stat"><span class="k">Bağlı eş</span><span class="v" id="s-peers">—</span></div>
   </section>
 
   <div class="grid">
@@ -79,6 +80,17 @@
       </table>
     </section>
 
+    <section class="card">
+      <h2>Ağ</h2>
+      <p class="muted" id="net-info">P2P kapalı (qsc-node --web ile başlatın)</p>
+      <table>
+        <thead><tr><th>Düğüm</th><th>Adres</th><th>Yön</th><th class="num">Yükseklik</th><th class="num">Ceza</th></tr></thead>
+        <tbody id="peers"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <div class="grid">
     <section class="card">
       <h2>Güvenlik</h2>
       <div class="row">

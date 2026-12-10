@@ -27,6 +27,7 @@ projesinin `liboqs` kütüphanesi kullanılır.
 | 5 | Saldırı simülasyonları | ✅ |
 | 6 | Web arayüzü ve performans testleri | ✅ |
 | 7 | GitHub ve teknik dokümantasyon | ✅ |
+| + | Şifreli P2P ağ (ML-KEM + ML-DSA) | ✅ |
 
 ## Dokümantasyon
 
@@ -35,6 +36,7 @@ projesinin `liboqs` kütüphanesi kullanılır.
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Modüller, bağımlılıklar, işlem yaşam döngüsü, depolama |
 | [docs/CRYPTOGRAPHY.md](docs/CRYPTOGRAPHY.md) | Neden kafes tabanlı kripto, ML-DSA/ML-KEM parametreleri, adres ve cüzdan biçimi |
 | [docs/PROTOCOL.md](docs/PROTOCOL.md) | Veri biçimleri, blok kabul kuralları, zorluk ayarı, fork seçimi |
+| [docs/NETWORK.md](docs/NETWORK.md) | P2P el sıkışma, mesajlar, senkronizasyon, ceza sistemi |
 | [docs/SECURITY.md](docs/SECURITY.md) | Tehdit modeli, saldırı sonuçları, çift harcama olasılıkları, sınırlamalar |
 
 ## Modüller
@@ -47,7 +49,7 @@ src/qsc/
 ├── blockchain/    Blok, Merkle ağacı, hesap durumu, mempool, SQLite, CLI
 ├── consensus/     Proof of Work, zorluk ayarı, blok kabul kuralları
 ├── security/      Saldırı senaryoları, çift harcama olasılığı, bütünlük denetimi
-├── network/       P2P katmanı, ML-KEM ile şifreli kanal    (sonraki aşamalar)
+├── network/       P2P düğüm, ML-KEM + ML-DSA şifreli kanal, senkronizasyon, qsc-node
 ├── web/           Web paneli (Flask API + tek sayfa arayüz)
 └── bench.py       Performans ölçümleri (qsc-bench)
 ```
@@ -163,7 +165,22 @@ zincir.verify_integrity()                            # tüm zinciri yeniden doğ
   gelecekteki işlemler reddedilir, havuz en fazla 5000 işlem tutar ve doluyken
   en düşük ücretli işlemi çıkarır. Madenci, nonce sırasını bozmadan en yüksek
   ücretli işlemleri seçer.
-- **Henüz yok:** P2P ağ katmanı.
+- **P2P ağ:** Düğümler ML-KEM + ML-DSA ile kurulan şifreli kanallarda blok ve
+  işlem yayar, zinciri senkronize eder; ayrıntılar [docs/NETWORK.md](docs/NETWORK.md).
+
+## Düğüm ağı
+
+```bash
+qsc-node --dev --db data/a.db --port 9001 --mine-address QSC01... --web 8001
+qsc-node --dev --db data/b.db --port 9002 --peer 127.0.0.1:9001 --web 8002
+qsc-node --dev --db data/c.db --port 9003 --peer 127.0.0.1:9002
+```
+
+Her bağlantı ML-KEM ile anahtar değişimi ve ML-DSA ile karşılıklı kimlik
+doğrulamasından geçer, sonra AES-256-GCM ile şifrelenir. Düğümler yeni blok ve
+işlemleri yayar, eksik blokları ister, ağ bölünmesinden sonra en çok işe sahip
+dala geçer, birbirlerinin adreslerini paylaşır ve geçersiz veri gönderen eşi
+yasaklar. Ayrıntılar: [docs/NETWORK.md](docs/NETWORK.md).
 
 ## Web paneli
 

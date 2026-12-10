@@ -8,6 +8,8 @@
 | Ağdaki kötü niyetli kullanıcı | Sahte, değiştirilmiş veya tekrar edilmiş işlem gönderme | İmza, adres = anahtar özeti, nonce, `chain_id` |
 | Kötü niyetli madenci (< %50 hash) | Kural dışı blok, enflasyon, zorluk/zaman hilesi, çift harcama | Blok kabul kuralları, en çok iş kuralı |
 | Kötü niyetli madenci (> %50 hash) | Geçmişi yeniden yazma | **Korunmaz** (tüm PoW zincirlerinin sınırı); onay sayısıyla risk azaltılır |
+| Ağı dinleyen / araya giren saldırgan | Trafiği okuma, değiştirme, kimlik taklidi | ML-KEM + ML-DSA el sıkışma, AES-256-GCM |
+| Kötü niyetli eş | Geçersiz blok/işlem yayma | Doğrulama + ceza puanı ve yasaklama |
 | Diske erişen saldırgan | SQLite'ta blok/işlem değiştirme | Açılışta tam yeniden doğrulama |
 | Cüzdan dosyasını çalan saldırgan | Çevrimdışı parola deneme | scrypt (n=2^17), AES-GCM, başlık bütünlüğü |
 
@@ -50,9 +52,9 @@
 
 ## Bilinen sınırlamalar ve gelecek iş
 
-- **P2P ağ yok.** Zincir tek düğümde çalışır; eclipse, Sybil, ağ bölünmesi ve
-  bencil madencilik (selfish mining) senaryoları ağ katmanıyla birlikte
-  eklenmeli.
+- **P2P ağ** şifreli ve kimlik doğrulamalıdır (bkz. [NETWORK.md](NETWORK.md)),
+  ancak eclipse, Sybil ve bencil madencilik (selfish mining) senaryoları henüz
+  simüle edilmedi; mesaj hızı sınırlaması yok.
 - **Yan dal doğrulaması** genesis'ten yeniden oynatır; uzun zincirlerde bir
   saldırgan çok sayıda yan dal bloğu göndererek CPU tüketebilir (DoS). Ağ
   katmanında en düşük iş eşiği ve durum anlık görüntüleri gerekir.

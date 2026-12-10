@@ -57,8 +57,9 @@ let labels = {};
 
 async function refresh() {
   try {
-    const [status, wallets, blocks, mempool] = await Promise.all([
+    const [status, wallets, blocks, mempool, net] = await Promise.all([
       api("/api/status"), api("/api/wallets"), api("/api/blocks?limit=15"), api("/api/mempool"),
+      api("/api/network"),
     ]);
     labels = Object.fromEntries(wallets.map((w) => [w.address, w.label]));
 
@@ -70,6 +71,17 @@ async function refresh() {
     $("s-time").textContent = status.avg_block_time == null ? "—" : `${status.avg_block_time} sn`;
     $("s-rate").textContent = status.last_mining?.hash_rate
       ? `${Math.round(status.last_mining.hash_rate / 1000)} kH/s` : "—";
+
+    $("s-peers").textContent = net.enabled ? net.peers.length : "—";
+    if (net.enabled) {
+      $("net-info").textContent = `Bu düğüm: ${short(net.node_id, 12)} · dinleme ${net.listen} · ML-KEM + ML-DSA şifreli bağlantı`;
+      fill($("peers"), net.peers.map((p) => el("tr", {},
+        el("td", { class: "mono", title: p.node_id }, short(p.node_id, 12)),
+        el("td", { class: "mono" }, p.address),
+        el("td", {}, p.direction),
+        el("td", { class: "num" }, p.height),
+        el("td", { class: "num" }, p.score))), 5);
+    }
 
     fill($("wallets"), wallets.map((w) => el("tr", {},
       el("td", {}, w.label),
