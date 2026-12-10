@@ -23,7 +23,7 @@ projesinin `liboqs` kütüphanesi kullanılır.
 | 1 | Lattice kriptografi altyapısı | ✅ |
 | 2 | Kullanıcı anahtarları ve dijital imzalar (Wallet) | ✅ |
 | 3 | Blok zinciri (bloklar, PoW, SQLite) | ✅ |
-| 4 | İşlem doğrulama ve güvenlik kontrolleri | ⏳ |
+| 4 | İşlem doğrulama ve güvenlik kontrolleri | ✅ |
 | 5 | Saldırı simülasyonları | ⏳ |
 | 6 | Web arayüzü ve performans testleri | ⏳ |
 | 7 | Teknik dokümantasyon | ⏳ |
@@ -141,7 +141,19 @@ zincir.verify_integrity()                            # tüm zinciri yeniden doğ
 - **Kalıcılık:** Bloklar ve bekleyen işlemler SQLite'ta saklanır. Açılışta tüm
   bloklar genesis'ten itibaren yeniden doğrulanır; veritabanı elle değiştirilirse
   `ChainIntegrityError` verilir.
-- **Henüz yok:** Çatallanma (fork) seçimi ve P2P ağ; şu an zincir tek dallıdır.
+- **Çatallanma seçimi:** Düğüm bildiği tüm geçerli blokları saklar. Ana zincir
+  toplam işi (blok başına `2^zorluk`) en büyük daldır; yan dal daha fazla iş
+  biriktirirse zincir ona geçer (reorg). Terk edilen bloklardaki işlemler,
+  hâlâ geçerliyse havuza geri döner. Bilinmeyen ebeveynli (yetim) bloklar reddedilir.
+- **Ağlar arası tekrar koruması:** Her işlem imzalı bir `chain_id` taşır ve
+  genesis bloğu zincir adına bağlıdır; test ağında imzalanan işlem ana ağda
+  geçmez.
+- **Blok boyutu:** Serileştirilmiş blok en fazla 6 MB, en fazla 500 işlem.
+- **Havuz politikası:** En düşük ücret (0.0001 QSC), 24 saatten eski veya
+  gelecekteki işlemler reddedilir, havuz en fazla 5000 işlem tutar ve doluyken
+  en düşük ücretli işlemi çıkarır. Madenci, nonce sırasını bozmadan en yüksek
+  ücretli işlemleri seçer.
+- **Henüz yok:** P2P ağ katmanı.
 
 ## Güvenlik tasarımı
 

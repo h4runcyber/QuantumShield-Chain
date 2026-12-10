@@ -1,7 +1,9 @@
 """SQLite ile kalıcı blok depolama.
 
-Bloklar JSON olarak saklanır. Zincir açılırken her blok baştan doğrulanır;
-yani veritabanı dosyası elle değiştirilse bile bozuk blok kabul edilmez.
+Ana zincirdeki ve yan dallardaki tüm bloklar özetleriyle saklanır; zincir
+açılırken bloklar yükseklik sırasıyla yeniden doğrulanarak eklenir ve en çok
+işe sahip dal yeniden seçilir. Veritabanı elle değiştirilse bile bozuk blok
+kabul edilmez.
 """
 
 from __future__ import annotations
@@ -14,10 +16,13 @@ from .block import Block
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS blocks (
-    height INTEGER PRIMARY KEY,
-    hash   TEXT NOT NULL UNIQUE,
-    data   TEXT NOT NULL
+    seq       INTEGER PRIMARY KEY AUTOINCREMENT,
+    hash      TEXT NOT NULL UNIQUE,
+    prev_hash TEXT NOT NULL,
+    height    INTEGER NOT NULL,
+    data      TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS blocks_height ON blocks(height);
 CREATE TABLE IF NOT EXISTS mempool (
     txid TEXT PRIMARY KEY,
     data TEXT NOT NULL
@@ -31,24 +36,26 @@ class SQLiteBlockStore:
         if self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self._conn = sqlite3.connect(self.path)
-        self._conn.execute("PRAGMA journal_mode=WAL" if self.path != ":memory:" else "PRAGMA journal_mode=MEMORY")
+        if self.path != ":memory:":
+            self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.executescript(_SCHEMA)
 
     def append(self, block: Block) -> None:
         with self._conn:
             self._conn.execute(
-                "INSERT INTO blocks (height, hash, data) VALUES (?, ?, ?)",
-                (block.height, block.hash, json.dumps(block.to_dict(), separators=(",", ":"))),
+                "INSERT INTO blocks (hash, prev_hash, height, data) VALUES (?, ?, ?, ?)",
+                (
+                    block.hash,
+                    block.header.prev_hash,
+                    block.height,
+                    json.dumps(block.to_dict(), separators=(",", ":")),
+                ),
             )
 
     def load_all(self) -> list[dict]:
-        rows = self._conn.execute("SELECT height, data FROM blocks ORDER BY height").fetchall()
-        result = []
-        for expected, (height, data) in enumerate(rows):
-            if height != expected:
-                raise ValueError(f"Depoda eksik blok: {expected}")
-            result.append(json.loads(data))
-        return result
+        """Tüm bloklar, yükseklik ve eklenme sırasına göre."""
+        rows = self._conn.execute("SELECT data FROM blocks ORDER BY height, seq").fetchall()
+        return [json.loads(d) for (d,) in rows]
 
     def save_mempool(self, transactions) -> None:
         """Bekleyen işlemleri kaydeder (eskileri silinir)."""

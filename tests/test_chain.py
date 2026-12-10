@@ -19,7 +19,7 @@ def mine_next(chain, clock, miner):
 def send(chain, sender, recipient, amount, fee=0):
     tx = create_transaction(
         sender, recipient.address, amount, fee, chain.next_nonce(sender.address),
-        timestamp=chain.now(),
+        timestamp=chain.now(), chain_id=chain.params.name,
     )
     chain.submit_transaction(tx)
     return tx
@@ -156,7 +156,7 @@ def rebuild(chain, template, txs):
 
 
 def test_reject_excess_coinbase(chain, template, alice):
-    cb = create_coinbase(alice.address, REWARD + 1, template.height, template.header.timestamp)
+    cb = create_coinbase(alice.address, REWARD + 1, template.height, template.header.timestamp, DEV_PARAMS.name)
     with pytest.raises(BlockError, match="Coinbase ödülü"):
         chain.add_block(rebuild(chain, template, [cb]))
 
@@ -168,32 +168,32 @@ def test_reject_missing_coinbase(chain, template):
 
 def test_reject_two_coinbases(chain, template, alice):
     cb = template.transactions[0]
-    cb2 = create_coinbase(alice.address, 1, template.height + 1, template.header.timestamp)
+    cb2 = create_coinbase(alice.address, 1, template.height + 1, template.header.timestamp, DEV_PARAMS.name)
     with pytest.raises(BlockError, match="coinbase"):
         chain.add_block(rebuild(chain, template, [cb, cb2]))
 
 
 def test_reject_coinbase_wrong_height(chain, template, alice):
-    cb = create_coinbase(alice.address, REWARD, 99, template.header.timestamp)
+    cb = create_coinbase(alice.address, REWARD, 99, template.header.timestamp, DEV_PARAMS.name)
     with pytest.raises(BlockError, match="yüksekliğine"):
         chain.add_block(rebuild(chain, template, [cb]))
 
 
 def test_reject_double_spend_in_block(chain, clock, template, alice, bob):
-    tx1 = create_transaction(alice, bob.address, REWARD - 5, 0, 0, timestamp=clock.t)
-    tx2 = create_transaction(alice, Wallet.create().address, REWARD - 5, 0, 0, timestamp=clock.t)
+    tx1 = create_transaction(alice, bob.address, REWARD - 5, 0, 0, timestamp=clock.t, chain_id=DEV_PARAMS.name)
+    tx2 = create_transaction(alice, Wallet.create().address, REWARD - 5, 0, 0, timestamp=clock.t, chain_id=DEV_PARAMS.name)
     with pytest.raises(BlockError, match="Geçersiz işlem"):
         chain.add_block(rebuild(chain, template, [template.transactions[0], tx1, tx2]))
 
 
 def test_reject_duplicate_tx_in_block(chain, clock, template, alice, bob):
-    tx = create_transaction(alice, bob.address, COIN, 0, 0, timestamp=clock.t)
+    tx = create_transaction(alice, bob.address, COIN, 0, 0, timestamp=clock.t, chain_id=DEV_PARAMS.name)
     with pytest.raises(BlockError, match="tekrar"):
         chain.add_block(rebuild(chain, template, [template.transactions[0], tx, tx]))
 
 
 def test_reject_forged_tx_in_block(chain, clock, template, alice, bob):
-    tx = create_transaction(alice, bob.address, COIN, 0, 0, timestamp=clock.t)
+    tx = create_transaction(alice, bob.address, COIN, 0, 0, timestamp=clock.t, chain_id=DEV_PARAMS.name)
     forged = dataclasses.replace(tx, amount=40 * COIN)
     with pytest.raises(BlockError, match="İmza"):
         chain.add_block(rebuild(chain, template, [template.transactions[0], forged]))
