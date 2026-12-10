@@ -1,4 +1,19 @@
-"""İşlem oluşturma ve doğrulama (Aşama 3-4).
+"""Transactions modülü: işlem oluşturma, imzalama ve doğrulama."""
 
-Bu modül henüz boş; ilgili aşamada doldurulacak.
-"""
+from .transaction import (
+    COIN,
+    TX_CONTEXT,
+    Transaction,
+    TransactionError,
+    create_coinbase,
+    create_transaction,
+)
+
+__all__ = [
+    "COIN",
+    "TX_CONTEXT",
+    "Transaction",
+    "TransactionError",
+    "create_coinbase",
+    "create_transaction",
+]

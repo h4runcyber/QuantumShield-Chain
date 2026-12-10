@@ -22,7 +22,7 @@ projesinin `liboqs` kütüphanesi kullanılır.
 |-------|------|-------|
 | 1 | Lattice kriptografi altyapısı | ✅ |
 | 2 | Kullanıcı anahtarları ve dijital imzalar (Wallet) | ✅ |
-| 3 | Blok zinciri (bloklar, PoW, SQLite) | ⏳ |
+| 3 | Blok zinciri (bloklar, PoW, SQLite) | ✅ |
 | 4 | İşlem doğrulama ve güvenlik kontrolleri | ⏳ |
 | 5 | Saldırı simülasyonları | ⏳ |
 | 6 | Web arayüzü ve performans testleri | ⏳ |
@@ -34,9 +34,9 @@ projesinin `liboqs` kütüphanesi kullanılır.
 src/qsc/
 ├── crypto/        ML-DSA imza, ML-KEM anahtar kapsülleme, ML-KEM + AES-GCM şifreleme
 ├── wallet/        Cüzdan, adres türetme, parola ile şifreli anahtar deposu, CLI
-├── transactions/  İşlem oluşturma ve doğrulama            (Aşama 3-4)
-├── blockchain/    Blok ve zincir yönetimi, SQLite          (Aşama 3)
-├── consensus/     Blok kabul kuralları, Proof of Work      (Aşama 3-4)
+├── transactions/  İmzalı işlemler, coinbase, yapısal doğrulama
+├── blockchain/    Blok, Merkle ağacı, hesap durumu, mempool, SQLite, CLI
+├── consensus/     Proof of Work, zorluk ayarı, blok kabul kuralları
 ├── security/      Saldırı simülasyonu, bütünlük denetimi   (Aşama 5)
 ├── network/       P2P katmanı, ML-KEM ile şifreli kanal    (sonraki aşamalar)
 └── web/           Web Dashboard                            (Aşama 6)
@@ -67,6 +67,17 @@ qsc-wallet info   wallets/ali.wallet.json
 qsc-wallet sign   wallets/ali.wallet.json "merhaba"
 ```
 
+### Zincir (komut satırı)
+
+```bash
+# --dev: düşük zorluk, hızlı denemeler için
+qsc-chain --dev --db data/chain.db mine    wallets/ali.wallet.json --count 3
+qsc-chain --dev --db data/chain.db send    wallets/ali.wallet.json QSC01... 2.5 --fee 0.001
+qsc-chain --dev --db data/chain.db mine    wallets/ali.wallet.json
+qsc-chain --dev --db data/chain.db balance QSC01...
+qsc-chain --dev --db data/chain.db verify
+```
+
 ### Python
 
 ```python
@@ -86,6 +97,51 @@ assert ali.decrypt(paket) == b"gizli mesaj"
 save_wallet(ali, "wallets/ali.wallet.json", "guclu-bir-parola")
 ali2 = load_wallet("wallets/ali.wallet.json", "guclu-bir-parola")
 ```
+
+### Zincir (Python)
+
+```python
+from qsc.blockchain import Blockchain, SQLiteBlockStore
+from qsc.consensus.params import DEV_PARAMS
+from qsc.transactions import COIN, create_transaction
+
+zincir = Blockchain(DEV_PARAMS, store=SQLiteBlockStore("data/chain.db"))
+zincir.mine_block(ali.address)                       # Ali 50 QSC ödül alır
+
+veli = Wallet.create(label="veli")
+tx = create_transaction(ali, veli.address, 10 * COIN, fee=1000,
+                        nonce=zincir.next_nonce(ali.address))
+zincir.submit_transaction(tx)                       # havuza eklenir
+zincir.mine_block(ali.address)                       # bloğa girer
+print(zincir.balance(veli.address) / COIN)           # 10.0
+zincir.verify_integrity()                            # tüm zinciri yeniden doğrula
+```
+
+## Blok zinciri tasarımı
+
+- **Hesap modeli:** Her adresin bakiyesi ve `nonce` sayacı vardır. İşlem
+  nonce'u sıradaki değere eşit olmalıdır; bu, aynı işlemin tekrar gönderilmesini
+  (replay) ve aynı paranın iki kez harcanmasını engeller.
+- **Miktarlar:** Tamsayı birim, 1 QSC = 1.000.000 birim. Kayan nokta yok.
+- **İşlem:** Kanonik JSON gövdesi, gönderenin ML-DSA anahtarı ile `QSC-v1/tx`
+  bağlamında imzalanır. Adres açık anahtardan türetildiği için başka birinin
+  anahtarı konulamaz. İşlem kimliği = SHA3-256(gövde + imza).
+- **Blok başlığı:** yükseklik, önceki blok özeti, Merkle kökü, zaman damgası,
+  zorluk, nonce. Blok özeti SHA3-256.
+- **Merkle ağacı:** Yaprak ve iç düğümler ayrı öneklerle özetlenir, tek kalan
+  düğüm kopyalanmaz (Bitcoin CVE-2012-2459 tipi değişikliklere karşı).
+- **Proof of Work:** Blok özetinin ilk `zorluk` biti sıfır olmalı. Ana ağda
+  başlangıç zorluğu 22 bit, hedef blok süresi 30 sn. Her 10 blokta bir zorluk
+  ±1 bit ayarlanır.
+- **Blok kabul kuralları** (`qsc/consensus/rules.py`): doğru yükseklik ve önceki
+  özet, beklenen zorluk ve geçerli PoW, son 11 bloğun medyanından yeni ve
+  gelecekte 2 saatten ileri olmayan zaman damgası, tek ve ilk sırada coinbase,
+  Merkle kökü, tekrar eden işlem yok, tüm imzalar/nonce'lar/bakiyeler geçerli,
+  coinbase ≤ blok ödülü + ücretler.
+- **Kalıcılık:** Bloklar ve bekleyen işlemler SQLite'ta saklanır. Açılışta tüm
+  bloklar genesis'ten itibaren yeniden doğrulanır; veritabanı elle değiştirilirse
+  `ChainIntegrityError` verilir.
+- **Henüz yok:** Çatallanma (fork) seçimi ve P2P ağ; şu an zincir tek dallıdır.
 
 ## Güvenlik tasarımı
 
