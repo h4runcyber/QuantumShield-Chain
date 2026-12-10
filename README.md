@@ -26,7 +26,16 @@ projesinin `liboqs` kütüphanesi kullanılır.
 | 4 | İşlem doğrulama ve güvenlik kontrolleri | ✅ |
 | 5 | Saldırı simülasyonları | ✅ |
 | 6 | Web arayüzü ve performans testleri | ✅ |
-| 7 | Teknik dokümantasyon | ⏳ |
+| 7 | GitHub ve teknik dokümantasyon | ✅ |
+
+## Dokümantasyon
+
+| Belge | İçerik |
+|-------|--------|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Modüller, bağımlılıklar, işlem yaşam döngüsü, depolama |
+| [docs/CRYPTOGRAPHY.md](docs/CRYPTOGRAPHY.md) | Neden kafes tabanlı kripto, ML-DSA/ML-KEM parametreleri, adres ve cüzdan biçimi |
+| [docs/PROTOCOL.md](docs/PROTOCOL.md) | Veri biçimleri, blok kabul kuralları, zorluk ayarı, fork seçimi |
+| [docs/SECURITY.md](docs/SECURITY.md) | Tehdit modeli, saldırı sonuçları, çift harcama olasılıkları, sınırlamalar |
 
 ## Modüller
 
@@ -254,3 +263,8 @@ blokların özetle birbirine bağlı olduğunu denetler.
 
 > Bu proje eğitim ve araştırma amaçlıdır; bağımsız bir güvenlik denetiminden
 > geçmeden gerçek değer taşıyan sistemlerde kullanılmamalıdır.
+
+## Lisans
+
+Henüz bir lisans seçilmedi. Lisans dosyası eklenene kadar tüm hakları proje
+sahibine aittir.
