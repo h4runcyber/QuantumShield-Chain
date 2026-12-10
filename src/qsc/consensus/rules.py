@@ -6,8 +6,10 @@ Yeni bir blok zincirin ucuna eklenmeden önce şu kontrollerden geçer:
 2. Zorluk, zincir geçmişine göre beklenen değerdir ve PoW geçerlidir.
 3. Zaman damgası son blokların medyanından büyük, gelecekte çok uzak değil.
 4. İşlem sayısı sınırı aşmaz, ilk işlem (ve yalnızca ilki) coinbase'dir.
-5. Merkle kökü işlemlerle eşleşir, aynı işlem iki kez yer almaz.
-6. Her işlemin imzası, nonce'u ve bakiyesi geçerlidir.
+5. Merkle kökü işlemlerle eşleşir, aynı işlem iki kez yer almaz, blok boyutu
+   sınırı aşılmaz.
+6. Her işlemin ``chain_id``'si bu zincire aittir; imzası, nonce'u ve bakiyesi
+   geçerlidir.
 7. Coinbase miktarı en fazla blok ödülü + toplam ücrettir.
 """
 
@@ -17,7 +19,7 @@ import statistics
 import time
 from typing import Sequence
 
-from ..blockchain.block import Block, BlockError
+from ..blockchain.block import Block, BlockError, block_size
 from ..blockchain.state import State
 from ..transactions import TransactionError
 from .params import ChainParams
@@ -27,6 +29,11 @@ from .pow import check_pow
 def median_time_past(chain: Sequence[Block], params: ChainParams) -> int:
     recent = [b.header.timestamp for b in chain[-params.median_time_span:]]
     return int(statistics.median(recent))
+
+
+def block_work(difficulty: int) -> int:
+    """Bir bloğun temsil ettiği ortalama hash denemesi sayısı."""
+    return 1 << difficulty
 
 
 def expected_difficulty(chain: Sequence[Block], params: ChainParams) -> int:
@@ -92,6 +99,11 @@ def validate_block(
     txids = [tx.txid for tx in txs]
     if len(set(txids)) != len(txids):
         raise BlockError("Blokta tekrar eden işlem var")
+    if block_size(block) > params.max_block_bytes:
+        raise BlockError("Blok boyutu sınırı aşıyor")
+    for tx in txs:
+        if tx.chain_id != params.name:
+            raise BlockError(f"İşlem başka bir zincire ait: {tx.chain_id}")
 
     coinbase = txs[0]
     new_state = state.copy()

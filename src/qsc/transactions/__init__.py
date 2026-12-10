@@ -2,6 +2,7 @@
 
 from .transaction import (
     COIN,
+    DEFAULT_CHAIN_ID,
     TX_CONTEXT,
     Transaction,
     TransactionError,
@@ -11,6 +12,7 @@ from .transaction import (
 
 __all__ = [
     "COIN",
+    "DEFAULT_CHAIN_ID",
     "TX_CONTEXT",
     "Transaction",
     "TransactionError",

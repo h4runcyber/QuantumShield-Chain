@@ -6,6 +6,9 @@ ikinci kez zincire eklenemez (tekrar saldırısı / replay koruması).
 
 Miktarlar tamsayıdır; 1 QSC = 1_000_000 birim. Kayan nokta kullanılmaz.
 
+Her işlem bir ``chain_id`` taşır ve imza bunu da kapsar; böylece test ağında
+imzalanan bir işlem ana ağda (veya başka bir çatalda) yeniden oynatılamaz.
+
 Coinbase işlemi bloğun ilk işlemidir, göndericisi ve imzası yoktur; madenciye
 blok ödülünü ve ücretleri verir. ``nonce`` alanı coinbase'de blok yüksekliğini
 taşır, böylece her coinbase'in özeti benzersizdir.
@@ -22,6 +25,7 @@ from ..encoding import canonical_json
 from ..wallet.address import derive_address, is_valid_address
 
 COIN = 1_000_000
+DEFAULT_CHAIN_ID = "qsc-main"
 TX_CONTEXT = b"QSC-v1/tx"
 TX_VERSION = 1
 MAX_AMOUNT = 21_000_000 * COIN
@@ -39,6 +43,7 @@ class Transaction:
     fee: int
     nonce: int
     timestamp: int
+    chain_id: str = DEFAULT_CHAIN_ID
     sender_public_key: bytes = b""  # coinbase için boş
     sender_algorithm: str = ""
     memo: str = ""
@@ -59,6 +64,7 @@ class Transaction:
     def _body(self) -> dict:
         return {
             "version": self.version,
+            "chain_id": self.chain_id,
             "sender_public_key": self.sender_public_key.hex(),
             "sender_algorithm": self.sender_algorithm,
             "recipient": self.recipient,
@@ -86,6 +92,7 @@ class Transaction:
         try:
             return cls(
                 version=int(d["version"]),
+                chain_id=str(d["chain_id"]),
                 sender_public_key=bytes.fromhex(d["sender_public_key"]),
                 sender_algorithm=str(d["sender_algorithm"]),
                 recipient=str(d["recipient"]),
@@ -110,6 +117,8 @@ class Transaction:
                 raise TransactionError(f"{name} negatif olmayan bir tamsayı olmalı")
         if self.amount > MAX_AMOUNT or self.fee > MAX_AMOUNT:
             raise TransactionError("Miktar üst sınırı aşıyor")
+        if not self.chain_id or len(self.chain_id) > 32:
+            raise TransactionError("chain_id geçersiz")
         if not is_valid_address(self.recipient):
             raise TransactionError("Alıcı adresi geçersiz")
         if len(self.memo.encode()) > MAX_MEMO_BYTES:
@@ -144,6 +153,7 @@ def create_transaction(
     nonce: int,
     memo: str = "",
     timestamp: int | None = None,
+    chain_id: str = DEFAULT_CHAIN_ID,
 ) -> Transaction:
     """Cüzdanla imzalanmış yeni bir işlem oluşturur."""
     unsigned = Transaction(
@@ -152,6 +162,7 @@ def create_transaction(
         fee=fee,
         nonce=nonce,
         timestamp=int(time.time()) if timestamp is None else timestamp,
+        chain_id=chain_id,
         sender_public_key=wallet.signing.public_key,
         sender_algorithm=wallet.signing.algorithm,
         memo=memo,
@@ -162,8 +173,15 @@ def create_transaction(
     return tx
 
 
-def create_coinbase(miner_address: str, amount: int, height: int, timestamp: int) -> Transaction:
+def create_coinbase(
+    miner_address: str,
+    amount: int,
+    height: int,
+    timestamp: int,
+    chain_id: str = DEFAULT_CHAIN_ID,
+) -> Transaction:
     return Transaction(
+        chain_id=chain_id,
         recipient=miner_address,
         amount=amount,
         fee=0,

@@ -123,3 +123,8 @@ def build_block(
     txs = tuple(transactions)
     root = merkle_root([bytes.fromhex(tx.txid) for tx in txs]).hex()
     return Block(BlockHeader(height, prev_hash, root, timestamp, difficulty), txs)
+
+
+def block_size(block: Block) -> int:
+    """Bloğun kanonik serileştirilmiş boyutu (bayt)."""
+    return len(canonical_json(block.to_dict()))

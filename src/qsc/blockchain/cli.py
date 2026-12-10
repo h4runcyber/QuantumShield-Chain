@@ -86,6 +86,7 @@ def main(argv: list[str] | None = None) -> int:
                 tx = create_transaction(
                     wallet, args.to, args.amount, args.fee,
                     chain.next_nonce(wallet.address), memo=args.memo,
+                    chain_id=params.name,
                 )
                 print(f"Havuza eklendi: {chain.submit_transaction(tx)}")
             elif args.cmd == "balance":
