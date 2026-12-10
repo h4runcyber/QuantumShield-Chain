@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Kafes (lattice) tabanlı kriptografi ile korunan bağımsız bir blok zinciri"
 readme = "README.md"
 requires-python = ">=3.10"
+license = { text = "MIT" }
 dependencies = [
     "liboqs-python>=0.16,<0.17",
     "cryptography>=42",
