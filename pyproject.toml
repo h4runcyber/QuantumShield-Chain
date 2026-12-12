@@ -24,6 +24,7 @@ qsc-chain = "qsc.blockchain.cli:main"
 qsc-attack = "qsc.security.cli:main"
 qsc-web = "qsc.web.cli:main"
 qsc-node = "qsc.network.cli:main"
+qsc-netstatus = "qsc.network.probe:main"
 qsc-bench = "qsc.bench:main"
 
 [tool.setuptools.packages.find]

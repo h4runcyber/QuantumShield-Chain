@@ -5,6 +5,8 @@
     qsc-node --dev --db data/a.db --port 9001 --mine-address QSC01... --web 8001
     qsc-node --dev --db data/b.db --port 9002 --peer 127.0.0.1:9001 --web 8002
     qsc-node --dev --db data/c.db --port 9003 --peer 127.0.0.1:9002
+
+Docker test ağı için bkz. ``docker-compose.yml`` ve ``docs/TESTNET.md``.
 """
 
 from __future__ import annotations
@@ -16,7 +18,7 @@ import threading
 
 from ..blockchain import Blockchain, SQLiteBlockStore
 from ..consensus.params import DEV_PARAMS, ChainParams
-from ..wallet import is_valid_address
+from ..wallet import Wallet, is_valid_address
 from .node import P2PNode
 
 
@@ -41,15 +43,25 @@ async def run(args) -> None:
 
         app = create_app(WebNode(chain, p2p=node))
         threading.Thread(
-            target=lambda: app.run(host="127.0.0.1", port=args.web, threaded=True, use_reloader=False),
+            target=lambda: app.run(host=args.web_host, port=args.web, threaded=True, use_reloader=False),
             daemon=True,
         ).start()
-        print(f"Panel: http://127.0.0.1:{args.web}")
+        print(f"Panel: http://{args.web_host}:{args.web}")
 
     for host, port in args.peer:
         await node.connect(host, port)
 
+    async def keep_connected():
+        # Başlangıç eşleri henüz açık değilse veya tüm eşler düştüyse yeniden dene.
+        while True:
+            await asyncio.sleep(args.reconnect)
+            if not node.peers:
+                for host, port in args.peer:
+                    await node.connect(host, port)
+
     tasks = []
+    if args.peer and args.reconnect > 0:
+        tasks.append(asyncio.create_task(keep_connected()))
     if args.mine_address:
         tasks.append(asyncio.create_task(node.mine_forever(args.mine_address, args.mine_pause)))
 
@@ -76,12 +88,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=9333)
     parser.add_argument("--peer", type=parse_peer, action="append", default=[], help="Bağlanılacak eş (host:port)")
     parser.add_argument("--target-peers", type=int, default=8)
-    parser.add_argument("--mine-address", help="Sürekli kaz; ödüller bu adrese")
+    parser.add_argument("--mine-address", help="Sürekli kaz; ödüller bu adrese ('auto': geçici adres üret)")
     parser.add_argument("--mine-pause", type=float, default=1.0, help="Bloklar arası bekleme (sn)")
     parser.add_argument("--web", type=int, metavar="PORT", help="Web panelini de başlat")
+    parser.add_argument("--web-host", default="127.0.0.1", help="Panel dinleme adresi (Docker'da 0.0.0.0)")
+    parser.add_argument("--reconnect", type=float, default=5.0,
+                        help="Hiç eş kalmadığında --peer adreslerine yeniden bağlanma aralığı (sn, 0: kapalı)")
     parser.add_argument("--report", type=float, default=10.0, help="Durum yazdırma aralığı (sn)")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args(argv)
+    if args.mine_address == "auto":
+        args.mine_address = Wallet.create(label="miner").address
+        print(f"Kazım adresi (geçici): {args.mine_address}")
     if args.mine_address and not is_valid_address(args.mine_address):
         parser.error("--mine-address geçersiz")
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING,

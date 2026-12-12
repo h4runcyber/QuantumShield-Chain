@@ -15,6 +15,9 @@ qsc-node --dev --db data/c.db --port 9003 --peer 127.0.0.1:9002
 ```
 
 Farklı makinelerde çalıştırmak için `--host 0.0.0.0` kullanın ve portu açın.
+Docker ile 5 düğümlü hazır test ağı için bkz. [TESTNET.md](TESTNET.md).
+Düğümlerin zincir ucunu yoklamak için `qsc-netstatus --dev HOST:PORT ...`
+kullanılabilir.
 `--web` ile başlatılan panelde "Ağ" bölümü bağlı eşleri gösterir; panelden
 gönderilen işlemler ve kazılan bloklar ağa yayılır.
 
