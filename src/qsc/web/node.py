@@ -13,6 +13,7 @@ from decimal import Decimal, InvalidOperation
 from ..blockchain import Block, Blockchain
 from ..transactions import COIN, Transaction, TransactionError, create_transaction
 from ..wallet import Wallet
+from .explorer import ExplorerIndex
 
 
 def to_units(value) -> int:
@@ -38,6 +39,7 @@ class Node:
         self.lock = p2p.chain_lock if p2p is not None else threading.RLock()
         self.started = time.time()
         self.last_mining: dict | None = None
+        self.explorer = ExplorerIndex(chain)  # gezgin için işlem/adres indeksi
 
     # ---- cüzdanlar --------------------------------------------------------
     def create_wallet(self, label: str) -> Wallet:

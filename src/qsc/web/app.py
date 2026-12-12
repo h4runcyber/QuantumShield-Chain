@@ -8,6 +8,7 @@ from flask import Flask, jsonify, request, send_from_directory
 
 from ..blockchain import BlockError
 from ..transactions import TransactionError
+from .api import create_api
 from .node import Node, block_summary, block_view, fmt, tx_view
 
 STATIC = Path(__file__).parent / "static"
@@ -39,6 +40,8 @@ def create_app(node: Node) -> Flask:
             "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'"
         )
         return resp
+
+    app.register_blueprint(create_api(node))
 
     @app.get("/")
     def index():
@@ -79,10 +82,10 @@ def create_app(node: Node) -> Flask:
         with node.lock:
             if txid in node.chain.mempool:
                 return jsonify({**tx_view(node.chain.mempool[txid]), "status": "pending"})
-            for b in reversed(node.chain.blocks):
-                for t in b.transactions:
-                    if t.txid == txid:
-                        return jsonify({**tx_view(t), "status": "confirmed", "block": b.height})
+            found = node.explorer.find_tx(txid)
+            if found is not None:
+                t, b = found
+                return jsonify({**tx_view(t), "status": "confirmed", "block": b.height})
         return jsonify(error="İşlem bulunamadı"), 404
 
     @app.get("/api/mempool")

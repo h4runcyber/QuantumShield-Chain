@@ -29,6 +29,7 @@ projesinin `liboqs` kütüphanesi kullanılır.
 | 7 | GitHub ve teknik dokümantasyon | ✅ |
 | + | Şifreli P2P ağ (ML-KEM + ML-DSA) | ✅ |
 | + | Docker ile 5 düğümlü test ağı ve canlı ağ saldırıları | ✅ |
+| + | Blok gezgini ve REST API (`/api/v1`) | ✅ |
 
 ## Dokümantasyon
 
@@ -39,6 +40,7 @@ projesinin `liboqs` kütüphanesi kullanılır.
 | [docs/PROTOCOL.md](docs/PROTOCOL.md) | Veri biçimleri, blok kabul kuralları, zorluk ayarı, fork seçimi |
 | [docs/NETWORK.md](docs/NETWORK.md) | P2P el sıkışma, mesajlar, senkronizasyon, ceza sistemi |
 | [docs/TESTNET.md](docs/TESTNET.md) | Docker ile 5 düğümlü test ağı, canlı ağ saldırıları, qsc-netstatus |
+| [docs/API.md](docs/API.md) | REST API (`/api/v1`) uç noktaları, sayfalama, arama, blok gezgini |
 | [docs/SECURITY.md](docs/SECURITY.md) | Tehdit modeli, saldırı sonuçları, çift harcama olasılıkları, sınırlamalar |
 
 ## Modüller
@@ -212,9 +214,35 @@ Panel yerel kullanım içindir: varsayılan olarak yalnızca `127.0.0.1`'e bağl
 cüzdanlar bellekte tutulur ve kimlik doğrulama yoktur. Arayüz kullanıcı verisini
 yalnızca `textContent` ile yazar ve sıkı bir Content-Security-Policy gönderir.
 
-JSON API: `GET /api/status`, `/api/blocks`, `/api/blocks/<yükseklik|özet>`,
-`/api/tx/<txid>`, `/api/mempool`, `/api/address/<adres>`, `/api/wallets`,
-`/api/audit`; `POST /api/wallets`, `/api/transactions`, `/api/mine`, `/api/attacks`.
+### Blok gezgini
+
+Üstteki arama kutusuna blok yüksekliği, blok özeti, işlem kimliği, adres ya da
+en az 8 karakterlik bir önek yazın. Sonuç sayfadaki gezgin kartında açılır ve
+`#/block/…`, `#/tx/…`, `#/address/…` biçiminde paylaşılabilir bir bağlantı olur.
+Blok görünümünde önceki/sonraki bloğa geçilir; adres görünümü bakiye, alınan ve
+gönderilen toplamlar, kazım ödülleri ve işlem geçmişini gösterir. Son bloklar,
+son işlemler ve en yüksek bakiyeler canlı güncellenir.
+
+![Blok gezgini](docs/img/explorer.png)
+
+### REST API
+
+Salt okunur, sürümlü API `/api/v1` altındadır (CORS açık):
+
+```bash
+curl -s localhost:8000/api/v1/stats
+curl -s "localhost:8000/api/v1/blocks?limit=5"
+curl -s localhost:8000/api/v1/transactions/<txid>
+curl -s localhost:8000/api/v1/addresses/<adres>/transactions
+curl -s "localhost:8000/api/v1/search?q=42"
+```
+
+Tüm uç noktalar ve yanıt biçimleri: [docs/API.md](docs/API.md).
+
+Panelin kendi uç noktaları (`/api`): `GET /api/status`, `/api/blocks`,
+`/api/blocks/<yükseklik|özet>`, `/api/tx/<txid>`, `/api/mempool`,
+`/api/address/<adres>`, `/api/wallets`, `/api/audit`; `POST /api/wallets`,
+`/api/transactions`, `/api/mine`, `/api/attacks`.
 
 ## Performans
 
