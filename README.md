@@ -28,6 +28,7 @@ projesinin `liboqs` kütüphanesi kullanılır.
 | 6 | Web arayüzü ve performans testleri | ✅ |
 | 7 | GitHub ve teknik dokümantasyon | ✅ |
 | + | Şifreli P2P ağ (ML-KEM + ML-DSA) | ✅ |
+| + | Docker ile 5 düğümlü test ağı ve canlı ağ saldırıları | ✅ |
 | + | Blok gezgini ve REST API (`/api/v1`) | ✅ |
 
 ## Dokümantasyon
@@ -38,6 +39,7 @@ projesinin `liboqs` kütüphanesi kullanılır.
 | [docs/CRYPTOGRAPHY.md](docs/CRYPTOGRAPHY.md) | Neden kafes tabanlı kripto, ML-DSA/ML-KEM parametreleri, adres ve cüzdan biçimi |
 | [docs/PROTOCOL.md](docs/PROTOCOL.md) | Veri biçimleri, blok kabul kuralları, zorluk ayarı, fork seçimi |
 | [docs/NETWORK.md](docs/NETWORK.md) | P2P el sıkışma, mesajlar, senkronizasyon, ceza sistemi |
+| [docs/TESTNET.md](docs/TESTNET.md) | Docker ile 5 düğümlü test ağı, canlı ağ saldırıları, qsc-netstatus |
 | [docs/API.md](docs/API.md) | REST API (`/api/v1`) uç noktaları, sayfalama, arama, blok gezgini |
 | [docs/SECURITY.md](docs/SECURITY.md) | Tehdit modeli, saldırı sonuçları, çift harcama olasılıkları, sınırlamalar |
 
@@ -70,6 +72,16 @@ source .venv/bin/activate
 pip install -e ".[dev]"     # web paneli olmadan: pip install -e .
 pytest
 ```
+
+### Docker ile test ağı
+
+```bash
+docker compose up -d --build        # 5 düğüm (2 madenci), şifreli P2P
+docker compose run --rm attacker    # saldırıları canlı ağa uygula
+docker compose run --rm status      # düğümler aynı zincir ucunda mı?
+```
+
+Ayrıntılar: [docs/TESTNET.md](docs/TESTNET.md).
 
 ## Kullanım
 

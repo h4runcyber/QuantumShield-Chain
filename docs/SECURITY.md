@@ -35,6 +35,24 @@
 | 13 | %30 hash gücüyle gizli dal | Engellendi | En çok iş kuralı |
 | 14 | %70 hash gücüyle gizli dal | **Başarılı** | — |
 
+### Canlı ağda
+
+`qsc-attack --network ...` aynı türden saldırıları çalışan düğümlere, şifreli
+P2P kanalları üzerinden uygular (`src/qsc/security/netattacks.py`,
+`tests/test_netattacks.py`). Docker test ağıyla kullanımı
+[TESTNET.md](TESTNET.md) belgesindedir.
+
+| # | Saldırı | Sonuç | Kural |
+|---|---------|-------|-------|
+| 1 | Başka ağdan el sıkışma | Engellendi | `chain_id` + genesis denetimi |
+| 2 | Sahte imzalı işlem yayma | Engellendi | İmza doğrulaması, 20 ceza puanı, yayılmaz |
+| 3 | Aynı nonce'u iki düğüme aynı anda gönderme | Engellendi | Nonce; ağ tek işlemi onaylar |
+| 4 | 6 blok geriden 2 bloklu gizli dal | Engellendi | En çok iş kuralı |
+| 5 | Sahte PoW bloğu | Engellendi | PoW kontrolü, kimlik + IP yasağı |
+| 6 | Şişirilmiş coinbase bloğu | Engellendi | Ödül sınırı, kimlik + IP yasağı |
+| 7 | Şifreli çerçeve tekrarı | Engellendi | AES-GCM sayaç nonce'u, yasak |
+| 8 | Bilinmeyen mesaj seli | Engellendi | Mesaj başına 10 puan, 100'de yasak |
+
 ## Çift harcama olasılığı
 
 `z` onaydan sonra `q` hash gücüne sahip saldırganın başarı olasılığı

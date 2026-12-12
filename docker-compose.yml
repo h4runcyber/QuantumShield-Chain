@@ -1,0 +1,107 @@
+# Quantum Shield Chain: 5 düğümlü yerel test ağı
+#
+#   docker compose up -d --build          # ağı başlat
+#   docker compose run --rm attacker      # saldırıları canlı ağa uygula
+#   docker compose run --rm status        # düğümlerin aynı uçta olduğunu doğrula
+#   docker compose down -v                # durdur ve verileri sil
+#
+# Ayrıntılar: docs/TESTNET.md
+
+x-node: &node
+  image: quantumshield-chain:dev
+  build: .
+  restart: unless-stopped
+  # İki ağ: "qsc" düğümler ve araçlar için, "attack" yalnızca saldırgan için.
+  # Düğümler saldırganın IP adresini yasakladığından, saldırgan ayrı bir adres
+  # havuzunda tutulur; böylece sonradan çalışan araçlar aynı IP'yi almaz.
+  networks: [qsc, attack]
+  healthcheck:
+    test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 9333), 2).close()"]
+    interval: 30s
+    timeout: 3s
+    retries: 3
+    start_period: 30s
+    start_interval: 2s
+
+x-peer: &peer
+  <<: *node
+  depends_on:
+    node1:
+      condition: service_healthy
+
+services:
+  # Tohum düğüm: madenci, diğerleri buna bağlanır.
+  node1:
+    <<: *node
+    hostname: node1
+    command: ["--dev", "--host", "0.0.0.0", "--port", "9333", "--db", "/data/node.db",
+              "--mine-address", "auto", "--mine-pause", "1",
+              "--web", "8000", "--web-host", "0.0.0.0", "-v"]
+    ports: ["127.0.0.1:8001:8000"]
+    volumes: ["node1:/data"]
+
+  # İkinci madenci: iki madenci olunca çatallanma ve yeniden düzenleme de olur.
+  node2:
+    <<: *peer
+    hostname: node2
+    command: ["--dev", "--host", "0.0.0.0", "--port", "9333", "--db", "/data/node.db",
+              "--peer", "node1:9333",
+              "--mine-address", "auto", "--mine-pause", "2",
+              "--web", "8000", "--web-host", "0.0.0.0", "-v"]
+    ports: ["127.0.0.1:8002:8000"]
+    volumes: ["node2:/data"]
+
+  node3:
+    <<: *peer
+    hostname: node3
+    command: ["--dev", "--host", "0.0.0.0", "--port", "9333", "--db", "/data/node.db",
+              "--peer", "node2:9333", "--peer", "node1:9333",
+              "--web", "8000", "--web-host", "0.0.0.0", "-v"]
+    ports: ["127.0.0.1:8003:8000"]
+    volumes: ["node3:/data"]
+
+  node4:
+    <<: *peer
+    hostname: node4
+    command: ["--dev", "--host", "0.0.0.0", "--port", "9333", "--db", "/data/node.db",
+              "--peer", "node3:9333", "--peer", "node1:9333",
+              "--web", "8000", "--web-host", "0.0.0.0", "-v"]
+    ports: ["127.0.0.1:8004:8000"]
+    volumes: ["node4:/data"]
+
+  node5:
+    <<: *peer
+    hostname: node5
+    command: ["--dev", "--host", "0.0.0.0", "--port", "9333", "--db", "/data/node.db",
+              "--peer", "node4:9333", "--peer", "node1:9333",
+              "--web", "8000", "--web-host", "0.0.0.0", "-v"]
+    ports: ["127.0.0.1:8005:8000"]
+    volumes: ["node5:/data"]
+
+  # Saldırgan: yalnızca "docker compose run" ile çalışır.
+  attacker:
+    image: quantumshield-chain:dev
+    profiles: ["tools"]
+    networks: [attack]
+    entrypoint: ["qsc-attack"]
+    command: ["--network", "node1:9333,node2:9333,node3:9333,node4:9333,node5:9333"]
+
+  # Yakınsama denetimi: tüm düğümler aynı zincir ucunda mı?
+  status:
+    image: quantumshield-chain:dev
+    profiles: ["tools"]
+    networks: [qsc]
+    entrypoint: ["qsc-netstatus"]
+    command: ["--dev", "--wait-converge", "60", "--min-height", "5",
+              "node1:9333", "node2:9333", "node3:9333", "node4:9333", "node5:9333"]
+
+networks:
+  qsc:
+  attack:
+
+volumes:
+  node1:
+  node2:
+  node3:
+  node4:
+  node5:
