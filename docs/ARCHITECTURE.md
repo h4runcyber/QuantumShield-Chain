@@ -39,7 +39,7 @@ modüllerden oluşur. Her modülün kendi testleri vardır.
 | `qsc.blockchain` | `block.py`, `merkle.py`, `state.py`, `chain.py`, `storage.py`, `cli.py` | Blok ve başlık, Merkle ağacı, hesap durumu, zincir ve mempool, reorg, SQLite, `qsc-chain` |
 | `qsc.consensus` | `params.py`, `pow.py`, `rules.py` | Zincir parametreleri, Proof of Work, zorluk ayarı, blok kabul kuralları |
 | `qsc.security` | `attacks.py`, `simulation.py`, `audit.py`, `cli.py` | 14 saldırı senaryosu, çift harcama olasılığı, bütünlük denetimi, `qsc-attack` |
-| `qsc.web` | `app.py`, `node.py`, `static/` | Flask JSON API ve tek sayfalık panel, `qsc-web` |
+| `qsc.web` | `app.py`, `api.py`, `explorer.py`, `node.py`, `static/` | Flask panel API'si, salt okunur REST API (`/api/v1`), gezgin indeksi, tek sayfalık panel ve blok gezgini, `qsc-web` |
 | `qsc.bench` | `bench.py` | Performans ölçümleri, `qsc-bench` |
 | `qsc.network` | `protocol.py`, `secure.py`, `node.py`, `cli.py` | Şifreli P2P kanal, blok/işlem yayma, senkronizasyon, `qsc-node` |
 

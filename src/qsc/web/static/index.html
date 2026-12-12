@@ -15,6 +15,10 @@
       <p class="sub">ML-DSA imzalı, ML-KEM şifrelemeli, Proof of Work blok zinciri</p>
     </div>
   </div>
+  <form id="search" class="search" role="search">
+    <input id="q" placeholder="Blok yüksekliği, blok özeti, işlem kimliği veya adres" aria-label="Zincirde ara" autocomplete="off" spellcheck="false">
+    <button>Ara</button>
+  </form>
   <span id="network" class="pill">—</span>
 </header>
 
@@ -27,6 +31,20 @@
     <div class="stat"><span class="k">Ort. blok süresi</span><span class="v" id="s-time">—</span></div>
     <div class="stat"><span class="k">Son kazım hızı</span><span class="v" id="s-rate">—</span></div>
     <div class="stat"><span class="k">Bağlı eş</span><span class="v" id="s-peers">—</span></div>
+    <div class="stat"><span class="k">Onaylı işlem</span><span class="v" id="s-txs">—</span></div>
+  </section>
+
+  <section class="card explorer" id="explorer" hidden>
+    <div class="dialog-head">
+      <h2 id="x-title"></h2>
+      <div class="row nav">
+        <button id="x-prev" type="button" class="secondary" hidden>← Önceki</button>
+        <button id="x-next" type="button" class="secondary" hidden>Sonraki →</button>
+        <button id="x-close" type="button" class="secondary">Kapat</button>
+      </div>
+    </div>
+    <dl id="x-meta"></dl>
+    <div id="x-body"></div>
   </section>
 
   <div class="grid">
@@ -64,12 +82,30 @@
   </div>
 
   <section class="card">
-    <h2>Son bloklar</h2>
+    <h2>Son bloklar <span class="live" title="Her 4 saniyede güncellenir">canlı</span></h2>
     <table>
       <thead><tr><th>#</th><th>Özet</th><th>Zaman</th><th class="num">İşlem</th><th class="num">Zorluk</th><th>Madenci</th></tr></thead>
       <tbody id="blocks"></tbody>
     </table>
   </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Son işlemler <span class="live">canlı</span></h2>
+      <table>
+        <thead><tr><th>İşlem</th><th class="num">Blok</th><th>Gönderen → Alıcı</th><th class="num">Miktar</th></tr></thead>
+        <tbody id="recent-txs"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>En yüksek bakiyeler</h2>
+      <table>
+        <thead><tr><th>#</th><th>Adres</th><th class="num">Bakiye</th><th class="num">Pay</th></tr></thead>
+        <tbody id="rich"></tbody>
+      </table>
+    </section>
+  </div>
 
   <div class="grid">
     <section class="card">
@@ -102,15 +138,6 @@
   </div>
 </main>
 
-<dialog id="detail">
-  <div class="dialog-head"><h2 id="d-title"></h2><button id="d-close" type="button" class="secondary">Kapat</button></div>
-  <dl id="d-meta"></dl>
-  <h3>İşlemler</h3>
-  <table>
-    <thead><tr><th>İşlem</th><th>Gönderen → Alıcı</th><th class="num">Miktar</th><th class="num">Ücret</th><th>İmza</th></tr></thead>
-    <tbody id="d-txs"></tbody>
-  </table>
-</dialog>
 
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="/static/app.js"></script>
